@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initStage, type Engine } from './stage/engine';
+import { AnimatePresence } from 'motion/react';
+import { MotionModeContext, useMotionModeState } from './lib/motionMode';
+import { MotionSwitch } from './components/MotionSwitch';
+import { NumberTicker } from './components/NumberTicker';
 import { SHOES, START, FREE_SHIPPING, fcfa } from './stage/data';
 import { SizeModal } from './components/SizeModal';
 import { CartDrawer, type CartItem } from './components/CartDrawer';
@@ -31,6 +35,7 @@ export default function App() {
   const [favs, setFavs] = useState<Set<string>>(new Set());
   const [cart, setCart] = useState<CartItem[]>([]);
   const [modal, setModal] = useState<Modal>(null);
+  const [motionMode, setMotionMode] = useMotionModeState();
   const modalRef = useRef<Modal>(null);
   modalRef.current = modal;
 
@@ -77,10 +82,11 @@ export default function App() {
         else if (k === 'y') handlers.current.toggleFav();
         else handlers.current.addToBag();
       },
-    });
+    }, motionMode);
     engine.current = e;
+    setIndex(START);
     return () => e.destroy();
-  }, []);
+  }, [motionMode]);
 
   useEffect(() => {
     if (modal) engine.current?.stopAuto();
@@ -90,7 +96,7 @@ export default function App() {
   const fill = useMemo(() => (total === 0 ? '14%' : `${Math.max(14, progress * 100)}%`), [total, progress]);
 
   return (
-    <>
+    <MotionModeContext.Provider value={motionMode}>
       <HexDefs />
       <main className="stage pre" id="stage" ref={stageRef}>
         <div className="acct tl px" data-d="8">
@@ -105,7 +111,7 @@ export default function App() {
           </a>
           <button type="button" className="cartbtn" onClick={() => setModal('cart')} aria-label={`Ouvrir le panier, ${count} article${count > 1 ? 's' : ''}`}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>
-            Panier<b>{count}</b>
+            Panier<b key={count} className="cartcount">{count}</b>
           </button>
         </div>
 
@@ -154,7 +160,7 @@ export default function App() {
           <span className="hex cube"><svg className="hx" viewBox="0 0 100 112" style={{ filter: 'none' }}><path d="M50 5 L93 30 L93 82 L50 107 L7 82 L7 30 Z" fill="#fff" stroke="#fff" strokeWidth="8" strokeLinejoin="round" /></svg><svg viewBox="0 0 24 24" style={{ width: '56%', height: '56%' }}><path d="M12 2.5l8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2z" fill="#3A1D0E" /><path d="M3.8 7.4L12 12l8.2-4.6M12 12v9.2" stroke="#F6A35C" strokeWidth="1.3" fill="none" /><path d="M8 5.2l8.3 4.6" stroke="#fff" strokeWidth="1.2" /></svg></span>
           <div className="bar" role="progressbar" aria-label="Progression vers la livraison offerte" aria-valuemin={0} aria-valuemax={FREE_SHIPPING} aria-valuenow={Math.min(total, FREE_SHIPPING)}>
             <div className="fill" style={{ ['--p' as string]: fill }} />
-            <span className="amt">{(Math.min(total, FREE_SHIPPING) / 1000).toLocaleString('fr-FR')}k / <em>60k F</em></span>
+            <span className="amt"><NumberTicker value={Math.min(total, FREE_SHIPPING)} format={(v) => (v < 500 ? '0' : `${Math.round(v / 1000)}k`)} /> / <em>60k F</em></span>
           </div>
           <span className="free"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 6h11v9H2zM13 9h4l3 3v3h-7" /><circle cx="6" cy="17" r="1.8" fill="#fff" /><circle cx="16.5" cy="17" r="1.8" fill="#fff" /></svg><span>{progress >= 1 ? 'livraison offerte !' : 'livraison offerte'}</span></span>
         </div>
@@ -166,10 +172,13 @@ export default function App() {
         </div>
 
         <CreditChip onOpen={() => setModal('mbax')} />
+        <MotionSwitch mode={motionMode} onChange={setMotionMode} />
       </main>
 
+      <AnimatePresence>
       {(modal === 'size' || modal === 'size-add') && (
         <SizeModal
+          key="size"
           shoe={shoe}
           size={size}
           adding={modal === 'size-add'}
@@ -184,16 +193,18 @@ export default function App() {
       )}
       {modal === 'cart' && (
         <CartDrawer
+          key="cart"
           items={cart}
           setItems={setCart}
           onClose={() => setModal(null)}
           onCheckout={() => setModal('checkout')}
         />
       )}
-      {modal === 'mbax' && <MbaxModal onClose={() => setModal(null)} />}
+      {modal === 'mbax' && <MbaxModal key="mbax" onClose={() => setModal(null)} />}
       {modal === 'checkout' && (
-        <Checkout items={cart} onClose={() => setModal(null)} onBack={() => setModal('cart')} onPaid={() => setCart([])} />
+        <Checkout key="checkout" items={cart} onClose={() => setModal(null)} onBack={() => setModal('cart')} onPaid={() => setCart([])} />
       )}
-    </>
+      </AnimatePresence>
+    </MotionModeContext.Provider>
   );
 }

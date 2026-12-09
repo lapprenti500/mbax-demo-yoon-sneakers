@@ -3,6 +3,9 @@
    envol de la basket vers le panier) ; React garde l'état du panier, de la pointure et des fenêtres. */
 import { SHOES, THEMES, START, type Shoe } from './data';
 
+/* full : toutes les animations du design ; soft : fondus et couleurs seulement (aucun mouvement). */
+export type MotionMode = 'full' | 'soft';
+
 export type EngineCallbacks = {
   onIndex: (i: number) => void;
   onKey: (key: 'x' | 'y' | 'b') => void;
@@ -18,8 +21,8 @@ export type Engine = {
 
 const HF = (u: string, w: number) =>
   'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURIComponent(u) + '&w=' + w + '&q=85';
-const mainW = (s: Shoe) => (s.sheet ? 2400 : 1400);
-export const thumbW = (s: Shoe) => (s.sheet ? 900 : 420);
+const mainW = (s: Shoe) => (s.sheet ? 3504 : 1600);
+export const thumbW = (s: Shoe) => (s.sheet ? 1600 : 420);
 const softOut = 'cubic-bezier(.22,1,.36,1)';
 const SMALL = '(max-width:820px), (max-aspect-ratio:1/1)';
 
@@ -61,9 +64,9 @@ export function thumbFit(s: Shoe): HTMLDivElement {
   return f;
 }
 
-export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
+export function initStage(stage: HTMLElement, cb: EngineCallbacks, mode: MotionMode): Engine {
   const $ = (id: string) => stage.querySelector('#' + id) as HTMLElement;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = mode === 'soft';
   const smallMQ = matchMedia(SMALL);
   const offs: Array<() => void> = [];
   const on = <K extends keyof WindowEventMap>(t: Window | HTMLElement, ev: K, fn: (e: WindowEventMap[K]) => void, o?: AddEventListenerOptions) => {
@@ -201,12 +204,18 @@ export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
     const t = thumbs[i];
     placeRail(i, animate);
     const x = t.offsetLeft + t.offsetWidth / 2 - pill.offsetWidth / 2;
+    if (animate && reduce) pill.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
     if (animate && !reduce) pill.animate([{ transform: getComputedStyle(pill).transform }, { transform: `translateX(${x}px)` }], { duration: 750, easing: softOut, fill: 'forwards' });
     pill.style.transform = `translateX(${x}px)`;
   }
 
   /* ---------- changement de coloris ---------- */
   const OUT_MS = 380, IN_MS = 820;
+  const ready = (el: HTMLElement) => {
+    const img = el.querySelector('img');
+    if (!img || (img.complete && img.naturalWidth)) return Promise.resolve();
+    return Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]);
+  };
   let cur = START, busy = false, queued: number | null = null, target = START;
   const setOn = (i: number) => thumbs.forEach((t, k) => t.classList.toggle('on', k === i));
   function go(i: number) {
@@ -220,12 +229,37 @@ export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
     cb.onIndex(i);
     setOn(i); placePill(i, true); applyTheme(i); setAvatar(i);
     if (reduce) {
-      from.style.opacity = '0'; to.style.opacity = '1'; setLabels(i); buildGiant(modelOf(i)); busy = false; return;
+      to.style.opacity = '0';
+      ready(to).then(() => {
+        if (dead) return;
+        /* fondu enchaîné : l'ancienne paire reste visible jusqu'à ce que la nouvelle soit prête */
+        from.getAnimations().forEach((a) => a.cancel());
+        from.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+        from.style.opacity = '0';
+        const a = to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out', fill: 'both' });
+        a.onfinish = () => { to.style.opacity = '1'; a.cancel(); busy = false; if (queued !== null) { const q = queued; queued = null; go(q); } };
+      });
+      const fadeSwap = (el: HTMLElement, fn: () => void) => {
+        el.getAnimations().forEach((a) => a.cancel());
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = (e) => {
+          fn(); (e.target as Animation).cancel();
+          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+        };
+      };
+      fadeSwap(giant, () => buildGiant(modelOf(i)));
+      fadeSwap($('cwName'), () => { $('cwName').textContent = SHOES[i].name.toUpperCase(); });
+      fadeSwap($('modelName'), () => { $('modelName').textContent = modelOf(i); });
+      fadeSwap($('modelNum'), () => { $('modelNum').textContent = num(i); });
+      document.title = modelOf(i) + ' — YOON Running';
+      return;
     }
     from.animate([{ transform: 'translateX(0) rotate(0deg)', opacity: 1 }, { transform: `translateX(${-dir * 34}%) rotate(${-dir * 7}deg)`, opacity: 0 }], { duration: OUT_MS, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }).onfinish = () => { from.style.opacity = '0'; from.getAnimations().forEach((a) => a.cancel()); };
     to.style.opacity = '0';
+    ready(to).then(() => { if (!dead) enter(); });
+    const enter = () => {
     const inA = to.animate([{ transform: `translateX(${dir * 34}%) rotate(${dir * 7}deg)`, opacity: 0 }, { transform: 'translateX(0) rotate(0deg)', opacity: 1 }], { duration: IN_MS, delay: OUT_MS, easing: softOut, fill: 'both' });
     inA.onfinish = () => { to.style.opacity = '1'; inA.cancel(); busy = false; if (queued !== null) { const q = queued; queued = null; go(q); } };
+    };
     swapGiant(modelOf(i));
     slideText($('cwName'), SHOES[i].name.toUpperCase());
     slideText($('modelName'), modelOf(i));
@@ -347,7 +381,12 @@ export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
   function intro() {
     applyTheme(START, true); setLabels(START);
     setOn(START); placePill(START, false);
-    if (reduce) { stage.classList.remove('pre'); return; }
+    if (reduce) {
+      const els = [giant, $('shoeWrap'), shadow, ...stage.querySelectorAll<HTMLElement>('.acct,.topc,.prod .cat,.row,.desc,.ship,.act,.th,.arrow,.pill,.credit')];
+      stage.classList.remove('pre');
+      els.forEach((el, k) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: Math.min(k, 12) * 40, easing: 'ease-out', fill: 'backwards' }));
+      return;
+    }
     const A: Animation[] = [];
     const fade = (el: Element | null, delay: number, dy = 14, dur = 800) => { if (el) A.push(el.animate([{ opacity: 0, transform: `translateY(${dy * unit()}px)` }, { opacity: 1, transform: 'none' }], { duration: dur, delay, easing: softOut, fill: 'backwards' })); };
     chars.forEach((c, k) => A.push(c.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], { duration: 1000, delay: 120 + k * 45, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' })));
@@ -359,6 +398,7 @@ export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
     stage.querySelectorAll('.row').forEach((r, k) => fade(r, 800 + k * 90, 12));
     fade(stage.querySelector('.desc'), 1000);
     fade(stage.querySelector('.ship'), 1080);
+    fade(stage.querySelector('.credit'), 1300, 8);
     stage.querySelectorAll('.act').forEach((r, k) => fade(r, 1120 + k * 70, 10));
     const onY = smallMQ.matches ? -17 * (Math.min(innerWidth / 430, innerHeight / 860) / unit()) : -31;
     [$('prev'), ...thumbs, $('next')].forEach((t, k) => {
@@ -369,6 +409,7 @@ export function initStage(stage: HTMLElement, cb: EngineCallbacks): Engine {
     stage.classList.remove('pre');
     Promise.all(A.map((a) => a.finished)).then(() => { if (dead) return; floatOn = true; ft0 = performance.now(); startAuto(); }).catch(() => {});
   }
+  layers.forEach((l) => { const img = l.querySelector('img'); if (img) { img.loading = 'eager'; img.fetchPriority = 'low'; } });
   let started = false;
   const begin = () => { if (started || dead) return; started = true; intro(); };
   const imgs = [...stage.querySelectorAll('img')].slice(0, 4).map((i) => i.decode().catch(() => {}));

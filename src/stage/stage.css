@@ -172,4 +172,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .key{width:calc(32 * var(--u));height:calc(32 * var(--u));font-size:calc(15 * var(--u))}
 }
 @media (min-width:821px) and (min-aspect-ratio:1/1){ .hero,.acts{display:contents} }
-@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+/* mode doux (préférence « réduire les animations ») : seulement fondus et couleurs */
+html.soft *{transition-property:opacity,color,background-color,border-color,box-shadow!important}

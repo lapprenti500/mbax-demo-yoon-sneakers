@@ -18,8 +18,8 @@ export type Engine = {
 
 const HF = (u: string, w: number) =>
   'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURIComponent(u) + '&w=' + w + '&q=85';
-const mainW = (s: Shoe) => (s.sheet ? 3504 : 1600);
-export const thumbW = (s: Shoe) => (s.sheet ? 1600 : 420);
+const mainW = (s: Shoe) => (s.sheet ? 2400 : 1400);
+export const thumbW = (s: Shoe) => (s.sheet ? 900 : 420);
 const softOut = 'cubic-bezier(.22,1,.36,1)';
 const SMALL = '(max-width:820px), (max-aspect-ratio:1/1)';
 

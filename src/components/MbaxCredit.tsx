@@ -7,7 +7,7 @@ export function CreditChip({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" className="credit" onClick={onOpen} aria-label="Site réalisé par Mbax Digital : voir les coordonnées de l'agence">
       <img src={logo} alt="Mbax Digital" width={52} height={18} />
-      <span>Site réalisé par Mbax Digital</span>
+      <span>Site réalisé par <b>Mbax Digital</b></span>
       <span className="dot" aria-hidden="true" />
       <span>{MBAX.whatsappDisplay}</span>
     </button>

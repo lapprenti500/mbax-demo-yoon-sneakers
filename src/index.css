@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "./stage/stage.css";
-@import "./stage/extra.css";
+@import "./stage/stage.css" layer(base);
+@import "./stage/extra.css" layer(components);
 
 @theme {
   --font-sans: 'SG', system-ui, sans-serif;

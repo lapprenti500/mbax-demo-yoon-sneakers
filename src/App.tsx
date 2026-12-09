@@ -162,7 +162,7 @@ export default function App() {
         <div className="acts">
           <button type="button" className="act a-size bl px" data-d="6" onClick={() => setModal('size')}><span className="key">X</span>{size ? `Pointure ${size}` : 'Choisir la pointure'}</button>
           <button type="button" className="act a-wish bc px" data-d="6" onClick={toggleFav} aria-pressed={fav}><span className="key">{fav ? '♥' : 'Y'}</span>{fav ? 'Dans vos favoris' : 'Favoris'}</button>
-          <button type="button" className="act a-bag br px" data-d="6" id="bagBtn" onClick={addToBag}><span className="key" id="bagKey">B<span className="badge" id="badge" style={{ transform: count ? 'scale(1)' : 'scale(0)' }}>{count}</span></span>Ajouter au panier<span className="price">{fcfa(shoe.price)}</span></button>
+          <button type="button" className="act a-bag br px" data-d="6" id="bagBtn" onClick={addToBag} aria-label={`Ajouter au panier, ${fcfa(shoe.price)}`}><span className="key" id="bagKey">B<span className="badge" id="badge" style={{ transform: count ? 'scale(1)' : 'scale(0)' }}>{count}</span></span>Ajouter<span className="price">{fcfa(shoe.price)}</span></button>
         </div>
 
         <CreditChip onOpen={() => setModal('mbax')} />

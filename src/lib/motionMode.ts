@@ -3,13 +3,12 @@ import type { MotionMode } from '../stage/engine';
 
 const KEY = 'yoon-motion';
 
-/* Par défaut on suit la préférence du système (« réduire les animations » → mode doux),
-   mais le visiteur peut choisir lui-même avec l'interrupteur « Animations ». */
+/* Animations complètes par défaut (choix du propriétaire de la démo), même si le système
+   demande d'en réduire ; le visiteur peut passer en mode doux avec l'interrupteur « Animations ». */
 export function useMotionModeState() {
   const [mode, setMode] = useState<MotionMode>(() => {
     const saved = localStorage.getItem(KEY);
-    if (saved === 'full' || saved === 'soft') return saved;
-    return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'soft' : 'full';
+    return saved === 'soft' ? 'soft' : 'full';
   });
   useEffect(() => {
     document.documentElement.classList.toggle('soft', mode === 'soft');

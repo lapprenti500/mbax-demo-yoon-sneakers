@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "./stage/stage.css";
+@import "./stage/extra.css";
+
+@theme {
+  --font-sans: 'SG', system-ui, sans-serif;
+}
